@@ -1,0 +1,30 @@
+.env
+.env.*
+!.env.example
+
+# Java / Gradle
+.gradle/
+**/build/
+*.class
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# IDE and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local media and worker output
+work/
+media/
+*.mp4
+*.mov
+*.mkv

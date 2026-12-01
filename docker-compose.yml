@@ -1,0 +1,134 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-video_pipeline}
+      DATABASE_USER: ${POSTGRES_USER:-video_pipeline}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-video_pipeline}
+      JPA_DDL_AUTO: ${JPA_DDL_AUTO:-validate}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      PIPELINE_STORAGE_DIR: /data/pipeline
+      VIDEO_JOB_RATE_LIMIT_CAPACITY: ${VIDEO_JOB_RATE_LIMIT_CAPACITY:-10}
+      VIDEO_JOB_RATE_LIMIT_REFILL_PERIOD: ${VIDEO_JOB_RATE_LIMIT_REFILL_PERIOD:-PT1M}
+      TIKTOK_OAUTH_CLIENT_KEY: ${TIKTOK_OAUTH_CLIENT_KEY:-}
+      TIKTOK_OAUTH_CLIENT_SECRET: ${TIKTOK_OAUTH_CLIENT_SECRET:-}
+      TIKTOK_OAUTH_REDIRECT_URI: ${TIKTOK_OAUTH_REDIRECT_URI:-https://${APP_DOMAIN:-localhost}/api/oauth/tiktok/callback}
+      TIKTOK_OAUTH_TOKEN_URL: ${TIKTOK_OAUTH_TOKEN_URL:-https://open.tiktokapis.com/v2/oauth/token/}
+      TIKTOK_OAUTH_AUTHORIZE_URL: ${TIKTOK_OAUTH_AUTHORIZE_URL:-https://www.tiktok.com/v2/auth/authorize/}
+      TIKTOK_OAUTH_SCOPES: ${TIKTOK_OAUTH_SCOPES:-user.info.basic,video.publish}
+      TIKTOK_UPLOAD_BASE_URL: ${TIKTOK_UPLOAD_BASE_URL:-https://open.tiktokapis.com}
+      TIKTOK_UPLOAD_INIT_URL: ${TIKTOK_UPLOAD_INIT_URL:-https://open.tiktokapis.com/v2/post/publish/video/init/}
+      TIKTOK_UPLOAD_URL: ${TIKTOK_UPLOAD_URL:-}
+      TIKTOK_UPLOAD_PRIVACY_LEVEL: ${TIKTOK_UPLOAD_PRIVACY_LEVEL:-SELF_ONLY}
+      TIKTOK_UPLOAD_CHUNK_SIZE_BYTES: ${TIKTOK_UPLOAD_CHUNK_SIZE_BYTES:-10485760}
+      TIKTOK_UPLOAD_TIMEOUT: ${TIKTOK_UPLOAD_TIMEOUT:-PT60S}
+      TIKTOK_UPLOAD_TOKEN_REFRESH_BUFFER: ${TIKTOK_UPLOAD_TOKEN_REFRESH_BUFFER:-PT5M}
+      STATUS_NOTIFICATION_WEBHOOK_URL: ${STATUS_NOTIFICATION_WEBHOOK_URL:-}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    volumes:
+      - ${PIPELINE_STORAGE_DIR:-./data/pipeline}:/data/pipeline
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ./worker
+    restart: unless-stopped
+    environment:
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASSWORD:-guest}@rabbitmq:5672/
+      PIPELINE_STORAGE_DIR: /data/pipeline
+      DOUYIN_COOKIE_FILE: ${DOUYIN_COOKIE_FILE:-/run/secrets/douyin-cookies.txt}
+      DOWNLOAD_TIMEOUT_SECONDS: ${DOWNLOAD_TIMEOUT_SECONDS:-30}
+    volumes:
+      - ${PIPELINE_STORAGE_DIR:-./data/pipeline}:/data/pipeline
+      - ${DOUYIN_COOKIE_FILE:-./config/douyin-cookies.txt}:/run/secrets/douyin-cookies.txt:ro
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-video_pipeline}
+      POSTGRES_USER: ${POSTGRES_USER:-video_pipeline}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-video_pipeline}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ${PIPELINE_STORAGE_DIR:-./data/pipeline}:/data/pipeline
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ${PIPELINE_STORAGE_DIR:-./data/pipeline}:/data/pipeline
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+      - ${PIPELINE_STORAGE_DIR:-./data/pipeline}:/data/pipeline
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres_data:
+  rabbitmq_data:
+  redis_data:

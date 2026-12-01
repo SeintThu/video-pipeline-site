@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: douyin-tiktok-backend
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/video_pipeline}
+    username: ${DATABASE_USER:video_pipeline}
+    password: ${DATABASE_PASSWORD:video_pipeline}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:validate}
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+pipeline:
+  storage-dir: ${PIPELINE_STORAGE_DIR:./data/pipeline}
+  tiktok:
+    publish-url: ${TIKTOK_PUBLISH_URL:}
+    access-token: ${TIKTOK_ACCESS_TOKEN:}
+    timeout: ${TIKTOK_TIMEOUT:PT30S}
+  notification:
+    webhook-url: ${STATUS_NOTIFICATION_WEBHOOK_URL:}
+  rate-limit:
+    capacity: ${VIDEO_JOB_RATE_LIMIT_CAPACITY:10}
+    refill-period: ${VIDEO_JOB_RATE_LIMIT_REFILL_PERIOD:PT1M}
+
+tiktok:
+  oauth:
+    client-key: ${TIKTOK_OAUTH_CLIENT_KEY:}
+    client-secret: ${TIKTOK_OAUTH_CLIENT_SECRET:}
+    redirect-uri: ${TIKTOK_OAUTH_REDIRECT_URI:}
+    token-url: ${TIKTOK_OAUTH_TOKEN_URL:https://open.tiktokapis.com/v2/oauth/token/}
+    authorize-url: ${TIKTOK_OAUTH_AUTHORIZE_URL:https://www.tiktok.com/v2/auth/authorize/}
+    scopes: ${TIKTOK_OAUTH_SCOPES:user.info.basic,video.publish}
+  upload:
+    base-url: ${TIKTOK_UPLOAD_BASE_URL:https://open.tiktokapis.com}
+    init-url: ${TIKTOK_UPLOAD_INIT_URL:https://open.tiktokapis.com/v2/post/publish/video/init/}
+    upload-url: ${TIKTOK_UPLOAD_URL:}
+    privacy-level: ${TIKTOK_UPLOAD_PRIVACY_LEVEL:SELF_ONLY}
+    chunk-size-bytes: ${TIKTOK_UPLOAD_CHUNK_SIZE_BYTES:10485760}
+    timeout: ${TIKTOK_UPLOAD_TIMEOUT:PT60S}
+    token-refresh-buffer: ${TIKTOK_UPLOAD_TOKEN_REFRESH_BUFFER:PT5M}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

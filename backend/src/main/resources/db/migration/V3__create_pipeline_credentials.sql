@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS pipeline_credentials (
+    provider_key VARCHAR(100) PRIMARY KEY,
+    payload JSONB NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
