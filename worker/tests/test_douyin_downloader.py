@@ -2,6 +2,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from unittest.mock import patch
 
 from app.douyin.cookies import CookieProvider
 from app.douyin.downloader import DouyinDownloader
@@ -12,24 +13,33 @@ def make_client(handler):
     return httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=False)
 
 
-def test_resolves_share_redirect_and_downloads_video(tmp_path: Path):
-    requests = []
+def mp4_bytes():
+    return b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00"
 
-    def handler(request):
-        requests.append(request)
-        if request.url.path == "/share":
-            return httpx.Response(302, headers={"Location": "https://www.douyin.com/video/123"})
-        if request.url.path == "/video/123":
-            return httpx.Response(200, content=b"video-bytes")
-        raise AssertionError(request.url)
 
-    downloader = DouyinDownloader(tmp_path, CookieProvider(tmp_path / "cookies"), client=make_client(handler))
+def test_downloads_valid_mp4_from_ytdlp(tmp_path: Path):
+    downloader = DouyinDownloader(tmp_path, CookieProvider(tmp_path / "cookies"))
 
-    path = downloader.download("job-1", "https://v.douyin.com/share")
+    with patch.object(DouyinDownloader, "_download_with_ytdlp", side_effect=lambda url, path: path.write_bytes(mp4_bytes())):
+        path = downloader.download("job-1", "https://v.douyin.com/share")
 
     assert path == tmp_path / "job-1" / "raw.mp4"
-    assert path.read_bytes() == b"video-bytes"
-    assert len(requests) == 2
+    assert path.read_bytes() == mp4_bytes()
+
+
+def test_rejects_invalid_mp4_response(tmp_path: Path):
+    downloader = DouyinDownloader(tmp_path, CookieProvider(tmp_path / "cookies"))
+
+    with patch.object(DouyinDownloader, "_download_with_ytdlp", side_effect=lambda url, path: path.write_bytes(b"not a video")):
+        with pytest.raises(PermanentDownloadError, match="not a valid MP4"):
+            downloader.download("job-1", "https://v.douyin.com/share")
+
+
+def test_rejects_discovery_page_url(tmp_path: Path):
+    downloader = DouyinDownloader(tmp_path, CookieProvider(tmp_path / "cookies"))
+
+    with pytest.raises(PermanentDownloadError, match="discovery page"):
+        downloader.resolve_video_url("https://www.douyin.com/jingxuan?modal_id=123")
 
 
 def test_cookie_provider_hot_reloads_file(tmp_path: Path):

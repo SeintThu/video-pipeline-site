@@ -38,9 +38,9 @@ services:
       TIKTOK_OAUTH_REDIRECT_URI: ${TIKTOK_OAUTH_REDIRECT_URI:-https://${APP_DOMAIN:-localhost}/api/oauth/tiktok/callback}
       TIKTOK_OAUTH_TOKEN_URL: ${TIKTOK_OAUTH_TOKEN_URL:-https://open.tiktokapis.com/v2/oauth/token/}
       TIKTOK_OAUTH_AUTHORIZE_URL: ${TIKTOK_OAUTH_AUTHORIZE_URL:-https://www.tiktok.com/v2/auth/authorize/}
-      TIKTOK_OAUTH_SCOPES: ${TIKTOK_OAUTH_SCOPES:-user.info.basic,video.publish}
+      TIKTOK_OAUTH_SCOPES: ${TIKTOK_OAUTH_SCOPES:-user.info.basic,video.upload}
       TIKTOK_UPLOAD_BASE_URL: ${TIKTOK_UPLOAD_BASE_URL:-https://open.tiktokapis.com}
-      TIKTOK_UPLOAD_INIT_URL: ${TIKTOK_UPLOAD_INIT_URL:-https://open.tiktokapis.com/v2/post/publish/video/init/}
+      TIKTOK_UPLOAD_INIT_URL: ${TIKTOK_UPLOAD_INIT_URL:-https://open.tiktokapis.com/v2/post/publish/inbox/video/init/}
       TIKTOK_UPLOAD_URL: ${TIKTOK_UPLOAD_URL:-}
       TIKTOK_UPLOAD_PRIVACY_LEVEL: ${TIKTOK_UPLOAD_PRIVACY_LEVEL:-SELF_ONLY}
       TIKTOK_UPLOAD_CHUNK_SIZE_BYTES: ${TIKTOK_UPLOAD_CHUNK_SIZE_BYTES:-10485760}

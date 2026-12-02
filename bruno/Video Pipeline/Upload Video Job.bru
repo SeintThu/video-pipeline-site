@@ -1,0 +1,30 @@
+meta {
+  name: Upload Video Job
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/jobs/upload
+  body: multipartForm
+  auth: none
+}
+
+headers {
+  X-Requester-Key: {{requesterKey}}
+}
+
+body:multipart-form {
+  video: @file(C:\Users\AcePlus\Downloads\douyinsaver.com-7712275460822321762.mp4) @contentType(video/mp4)
+  chatId: {{chatId}}
+}
+
+assert {
+  res.status: 202
+}
+
+script:post-response {
+  if (res.status === 202) {
+    bru.setVar("jobId", res.body.jobId);
+  }
+}

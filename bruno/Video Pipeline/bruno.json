@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "Video Pipeline",
+  "type": "collection",
+  "ignore": ["node_modules", ".git"]
+}

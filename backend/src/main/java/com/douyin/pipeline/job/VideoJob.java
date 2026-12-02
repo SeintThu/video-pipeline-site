@@ -81,6 +81,12 @@ public class VideoJob {
         this.errorMessage = null;
     }
 
+    public void markUploaded(String publishId) {
+        this.status = "UPLOADED";
+        this.tiktokPublishId = publishId;
+        this.errorMessage = null;
+    }
+
     public void markUploading() {
         this.status = "UPLOADING";
         this.errorMessage = null;

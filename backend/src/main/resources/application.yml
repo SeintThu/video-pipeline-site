@@ -1,6 +1,10 @@
 spring:
   application:
     name: douyin-tiktok-backend
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 501MB
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/video_pipeline}
     username: ${DATABASE_USER:video_pipeline}
@@ -40,10 +44,10 @@ tiktok:
     redirect-uri: ${TIKTOK_OAUTH_REDIRECT_URI:}
     token-url: ${TIKTOK_OAUTH_TOKEN_URL:https://open.tiktokapis.com/v2/oauth/token/}
     authorize-url: ${TIKTOK_OAUTH_AUTHORIZE_URL:https://www.tiktok.com/v2/auth/authorize/}
-    scopes: ${TIKTOK_OAUTH_SCOPES:user.info.basic,video.publish}
+    scopes: ${TIKTOK_OAUTH_SCOPES:user.info.basic,video.upload}
   upload:
     base-url: ${TIKTOK_UPLOAD_BASE_URL:https://open.tiktokapis.com}
-    init-url: ${TIKTOK_UPLOAD_INIT_URL:https://open.tiktokapis.com/v2/post/publish/video/init/}
+    init-url: ${TIKTOK_UPLOAD_INIT_URL:https://open.tiktokapis.com/v2/post/publish/inbox/video/init/}
     upload-url: ${TIKTOK_UPLOAD_URL:}
     privacy-level: ${TIKTOK_UPLOAD_PRIVACY_LEVEL:SELF_ONLY}
     chunk-size-bytes: ${TIKTOK_UPLOAD_CHUNK_SIZE_BYTES:10485760}

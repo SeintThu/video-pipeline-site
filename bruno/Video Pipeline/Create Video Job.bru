@@ -1,0 +1,33 @@
+meta {
+  name: Create Video Job
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/jobs
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-Requester-Key: {{requesterKey}}
+}
+
+body:json {
+  {
+    "sourceUrl": "{{sourceUrl}}",
+    "chatId": "{{chatId}}"
+  }
+}
+
+assert {
+  res.status: oneof [200, 202]
+}
+
+script:post-response {
+  if (res.status === 202 || res.status === 200) {
+    bru.setVar("jobId", res.body.jobId);
+  }
+}

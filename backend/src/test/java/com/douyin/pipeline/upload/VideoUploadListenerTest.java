@@ -18,6 +18,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageProperties;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -51,9 +53,9 @@ class VideoUploadListenerTest {
         when(repository.findById(42L)).thenReturn(Optional.of(job));
         when(publisher.publish(finalVideo)).thenReturn("publish-123");
 
-        listener.consume("{\"jobId\":42}".getBytes());
+        listener.consume(message("{\"jobId\":42}"));
 
-        assertEquals("PUBLISHED", job.getStatus());
+        assertEquals("UPLOADED", job.getStatus());
         assertEquals("publish-123", job.getTiktokPublishId());
         verify(repository).save(job);
         verify(notificationSender).send(any(StatusNotification.class));
@@ -67,7 +69,7 @@ class VideoUploadListenerTest {
         when(repository.findById(42L)).thenReturn(Optional.of(job));
         when(publisher.publish(finalVideo)).thenThrow(new IllegalStateException("TikTok rejected video"));
 
-        listener.consume("{\"jobId\":42}".getBytes());
+        listener.consume(message("{\"jobId\":42}"));
 
         assertEquals("FAILED", job.getStatus());
         assertEquals("TikTok rejected video", job.getErrorMessage());
@@ -80,7 +82,7 @@ class VideoUploadListenerTest {
         VideoJob job = new VideoJob("https://example.com/video");
         when(repository.findById(42L)).thenReturn(Optional.of(job));
 
-        listener.consume("{\"jobId\":42}".getBytes());
+        listener.consume(message("{\"jobId\":42}"));
 
         verify(publisher, never()).publish(any());
         assertEquals("FAILED", job.getStatus());
@@ -99,10 +101,14 @@ class VideoUploadListenerTest {
             throw new IllegalStateException("Upload failed");
         });
 
-        listener.consume("{\"jobId\":42}".getBytes());
+        listener.consume(message("{\"jobId\":42}"));
 
         assertEquals("FAILED", job.getStatus());
         assertEquals("Upload failed", job.getErrorMessage());
         verify(repository, org.mockito.Mockito.times(2)).save(job);
+    }
+
+    private static Message message(String body) {
+        return new Message(body.getBytes(), new MessageProperties());
     }
 }

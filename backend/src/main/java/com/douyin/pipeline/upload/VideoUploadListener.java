@@ -5,6 +5,7 @@ import com.douyin.pipeline.job.VideoJobRepository;
 import com.douyin.pipeline.notification.StatusNotification;
 import com.douyin.pipeline.notification.StatusNotificationSender;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.amqp.core.Message;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -36,7 +37,8 @@ public class VideoUploadListener {
 
     @RabbitListener(queues = "q.video.upload")
     @Transactional
-    public void consume(byte[] body) throws Exception {
+    public void consume(Message amqpMessage) throws Exception {
+        byte[] body = amqpMessage.getBody();
         Map<String, Object> message = objectMapper.readValue(body,
                 objectMapper.getTypeFactory().constructMapType(Map.class, String.class, Object.class));
         Object rawId = message.get("jobId");
@@ -63,10 +65,10 @@ public class VideoUploadListener {
             job.markUploading();
             repository.save(job);
             String publishId = publisher.publish(videoFile);
-            job.markPublished(publishId);
+            job.markUploaded(publishId);
             repository.save(job);
             notificationSender.send(new StatusNotification(job.getChatId(), jobId, job.getStatus(),
-                    "Video published to TikTok (" + publishId + ")"));
+                    "Video uploaded to TikTok drafts (" + publishId + "). Open TikTok inbox to review and publish it."));
         } catch (Exception exception) {
             job.markFailed(safeMessage(exception));
             repository.save(job);

@@ -34,24 +34,15 @@ public class HttpTikTokContentPostingClient implements TikTokContentPostingClien
         int chunkSize = Math.toIntExact(properties.chunkSizeBytes());
         int chunkCount = Math.toIntExact((fileSize + chunkSize - 1) / chunkSize);
 
-        ObjectNode postInfo = objectMapper.createObjectNode()
-                .put("privacy_level", privacyLevel);
-
         ObjectNode sourceInfo = objectMapper.createObjectNode()
                 .put("source", "FILE_UPLOAD")
                 .put("video_size", fileSize)
                 .put("chunk_size", chunkSize)
                 .put("total_chunk_count", chunkCount);
 
-        String initBody = objectMapper.createObjectNode()
-                .set("post_info", postInfo)
-                .toString();
-
-        // Attach source_info cleanly onto a typed ObjectNode
         ObjectNode root = objectMapper.createObjectNode();
-        root.set("post_info", postInfo);
         root.set("source_info", sourceInfo);
-        initBody = root.toString();
+        String initBody = root.toString();
 
         HttpResponse<String> initResponse = send(HttpRequest.newBuilder(URI.create(properties.initUrl()))
                 .timeout(properties.timeout())
@@ -60,6 +51,11 @@ public class HttpTikTokContentPostingClient implements TikTokContentPostingClien
                 .POST(HttpRequest.BodyPublishers.ofString(initBody)).build());
         checkResponse(initResponse);
         JsonNode initJson = objectMapper.readTree(initResponse.body());
+        String errorCode = initJson.path("error").path("code").asText("ok");
+        if (!"ok".equals(errorCode)) {
+            String errorMessage = initJson.path("error").path("message").asText(errorCode);
+            throw new IllegalStateException("TikTok upload initialization failed: " + errorMessage);
+        }
         String publishId = initJson.path("data").path("publish_id").asText();
         String uploadUrl = initJson.path("data").path("upload_url").asText(properties.uploadUrl());
         if (publishId.isBlank() || uploadUrl.isBlank()) {
